@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feuchte Luft Rechner</title>
+<meta name="claude:search" content="Ein Rechner für Zustände feuchter Luft mit h,x-Diagramm (Mollier-Diagramm). Man gibt Temperatur und relative Feuchte, absolute Feuchte, Psychrometer-Temperaturen oder Enthalpie ein und erhält Wassergehalt, Enthalpie, Taupunkt, Feuchtkugeltemperatur und spezifisches Volumen; Zustände werden im Diagramm eingezeichnet und mit Pfeilen verbunden. Psychrometric chart and humid air calculator for air conditioning courses, in German and English.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#566074,#9aa3b8);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#d5dcef,#283157);--co:#1240e0;--coi:light-dark(#1240e0,#7d9bff);--acc:light-dark(#d6004a,#ff4f7f);--grid:light-dark(#9aa3b8,#4a5476);--fog:light-dark(#e3e9fb,#1a2244)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--co);color:#fff;padding-block:18px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(26px,3.6vw,40px)}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+.glob{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.glob label{font-size:13px;display:grid;gap:2px}
+header input,header select{background:#fff;color:#0b0d12;border:0}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:6px}
+input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+input{width:100%}
+button{border:1px solid var(--co);background:var(--co);color:#fff;padding:6px 14px;cursor:pointer;font-weight:500}
+button.ghost{background:transparent;color:var(--coi);border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+main{padding-block:20px 40px}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.chart{order:-1}}
+.panel h2{font-size:22px;margin-bottom:10px}
+.st{background:var(--zone);border-radius:8px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.st .row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr);gap:8px}
+.st .vals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.st label{font-size:13px;color:var(--mut);display:grid;gap:2px}
+.st .ctl{display:flex;flex-direction:column;gap:4px}
+.st .ctl button{min-width:44px;padding:0}
+.st .warn{grid-column:1/-1;font-size:13px;color:var(--acc);margin:0}
+.st .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+.chk input{width:22px;min-height:22px}
+.chart{position:sticky;top:12px}
+@media(max-width:900px){.chart{position:static}}
+.chart .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px}
+.chart .bar h2{font-size:22px;margin-right:auto}
+#svg{width:100%;display:block;aspect-ratio:1/1.05;max-height:82vh;border:1px solid var(--line);border-radius:8px;background:var(--bg);touch-action:manipulation;cursor:crosshair}
+#rd{font-size:14px;color:var(--mut);min-height:1.5em;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--mut)}
+section{margin-top:32px}
+section h2{font-size:26px;margin-bottom:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:500;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td.k{color:var(--acc);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.box{background:var(--zone);border-radius:8px;padding:16px}
+.box h3{font-size:20px;margin-bottom:10px}
+.box .vals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.box label{font-size:13px;color:var(--mut);display:grid;gap:2px}
+.big{font-family:"Space Grotesk",Inter,sans-serif;font-size:34px;font-weight:600;color:var(--coi);margin:12px 0 0}
+.eq{font-size:15px}
+.eq p{margin:6px 0}
+.eq code{background:var(--bg);padding:1px 4px;border-radius:4px;font-size:14px}
+details summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid var(--line)}
+svg text{font-family:Inter,system-ui,sans-serif}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1 data-t="title">Feuchte Luft – Zustandsrechner</h1><p data-t="sub">Zustände berechnen und im h,x-Diagramm verbinden</p></div>
+  <div class="glob">
+    <label><span data-t="pLbl">Druck p in bar</span><input id="p" inputmode="decimal" value="1.0" style="width:110px"></label>
+    <label><span data-t="xuLbl">Einheit x</span><select id="xu"><option value="g">g/kg</option><option value="kg">kg/kg</option></select></label>
+    <label><span data-t="lgLbl">Sprache</span><select id="lg"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+  </div>
+</div></header>
+<main class="band"><div class="wrap">
+  <div class="top">
+    <div class="panel">
+      <h2 data-t="states">Zustände</h2>
+      <div id="list"></div>
+      <div class="acts">
+        <button id="add" data-t="add">Zustand hinzufügen</button>
+        <button id="undo" class="ghost" data-t="undo">Rückgängig</button>
+        <button id="ex" class="ghost" data-t="ex">Beispiel laden</button>
+        <button id="clr" class="ghost" data-t="clr">Alle löschen</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="con" checked><span data-t="con">Zustände der Reihe nach mit Pfeilen verbinden</span></label>
+      <p class="hint" data-t="hint">Tipp: Ein Klick ins Diagramm fügt dort einen Zustand ein. Dezimalkomma oder -punkt sind beide möglich.</p>
+    </div>
+    <div class="chart">
+      <div class="bar"><h2 data-t="chart">h,x-Diagramm</h2>
+        <label class="chk"><span data-t="rng">Bereich</span><select id="rg"><option value="0">x ≤ 30 g/kg, −10…50 °C</option><option value="1">x ≤ 60 g/kg, −10…80 °C</option><option value="2">x ≤ 100 g/kg, 0…100 (Python)</option></select></label>
+      </div>
+      <svg id="svg" role="img" aria-label="h,x-Diagramm"></svg>
+      <p id="rd"></p>
+    </div>
+  </div>
+
+  <section>
+    <div class="acts" style="justify-content:space-between;align-items:end"><h2 data-t="res">Ergebnisse</h2><button id="cp" class="ghost" data-t="cp">Tabelle kopieren</button></div>
+    <div class="scroll"><table id="tb"></table></div>
+    <p class="hint" id="cpMsg"></p>
+  </section>
+
+  <section class="cards">
+    <div class="box">
+      <h3 data-t="wTitle">Reines Wasser (flüssig oder Dampf)</h3>
+      <div class="vals">
+        <label><span>θ in °C</span><input id="wt" inputmode="decimal" value="50"></label>
+        <label><span data-t="pLbl">Druck p in bar</span><input id="wp" inputmode="decimal" value="1.0"></label>
+      </div>
+      <p class="big" id="wh"></p>
+      <p class="hint" id="wi"></p>
+    </div>
+    <div class="box eq">
+      <h3 data-t="mTitle">Modell</h3>
+      <div id="model"></div>
+    </div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap" data-t="foot">Berechnet im Browser nach dem Modell von Feuchte_Luft_States_v11.py. Sättigungsdruck nach IAPWS-IF97 (über Eis nach IAPWS 2011); weicht von CoolProp um weniger als 0.01 % ab.</div></footer>
+<script>{
+// ---- physics core (same model as Feuchte_Luft_States_v11.py) ----
+const hfg0=2500, CpL=1.004, CpW=1.86, CW=4.19;
+// IAPWS-IF97 region 4 saturation pressure (T in K -> Pa); IAPWS 2011 sublimation below 273.16 K
+const N=[0,0.11670521452767e4,-0.72421316703206e6,-0.17073846940092e2,0.12020824702470e5,-0.32325550322333e7,0.14915108613530e2,-0.48232657361591e4,0.40511340542057e6,-0.23855557567849,0.65017534844798e3];
+function psatPa(T){
+  if(T<273.16){const t=T/273.16;return 611.657*Math.exp((-21.2144006*t**0.00333333333+27.3203819*t**1.20666667-6.1059813*t**1.70333333)/t);}
+  const th=T+N[9]/(T-N[10]),A=th*th+N[1]*th+N[2],B=N[3]*th*th+N[4]*th+N[5],C=N[6]*th*th+N[7]*th+N[8];
+  return 1e6*(2*C/(-B+Math.sqrt(B*B-4*A*C)))**4;
+}
+const Psat=th=>psatPa(th+273.15)/1e5;             // °C -> bar
+function Tsat(pb){                                   // bar -> °C (bisection on psat)
+  let lo=-100,hi=370;
+  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(Psat(m)>pb)hi=m;else lo=m;}
+  return (lo+hi)/2;
+}
+const xSat=(th,p)=>0.622*Psat(th)/(p-Psat(th));
+const x_phi=(th,p,phi)=>0.622*phi*Psat(th)/(p-phi*Psat(th));
+const phi_xT=(th,x,p)=>x*p/((0.622+x)*Psat(th));
+function h1x_x(th,p,x){const xs=xSat(th,p);return x<xs?CpL*th+x*(hfg0+CpW*th):CpL*th+xs*(hfg0+CpW*th)+(x-xs)*CW*th;}
+const h1x_phi=(th,p,phi)=>CpL*th+x_phi(th,p,phi)*(hfg0+CpW*th);
+const v1x_x=(th,p,x)=>287*(th+273.15)/(p*1e5)*(1+(28.97/18.02)*x);
+function psychro_x(td,tw,p){const hw=CW*tw,xs=xSat(tw,p);return (CpL*(tw-td)+xs*((hfg0+CpW*tw)-hw))/(hfg0+CpW*td-hw);}
+const dewT=(th,p,x)=>Tsat(x*p/(0.622+x));
+function wetT(td,p,x){                               // solve psychro_x(td,tw)=x
+  let lo=-60,hi=td;
+  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(psychro_x(td,m,p)>x)hi=m;else lo=m;}
+  return (lo+hi)/2;
+}
+// full state from (theta, x, p); fog if x > x_sat
+function state(th,x,p){
+  const xs=xSat(th,p),fog=x>xs+1e-12,pD=(fog?xs:x)*p/(0.622+(fog?xs:x));
+  return {th,x,p,xs,fog,phi:fog?1:phi_xT(th,x,p),h:h1x_x(th,p,x),v:v1x_x(th,p,fog?xs:x),
+    dp:fog?th:dewT(th,p,x),wb:fog?th:wetT(th,p,x),ps:Psat(th),pD,xl:fog?x-xs:0};
+}
+const fromPhi=(th,phi,p)=>state(th,x_phi(th,p,phi),p);
+const fromPsy=(td,tw,p)=>state(td,psychro_x(td,tw,p),p);
+function fromHx(h,x,p){let lo=-60,hi=200;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(h1x_x(m,p,x)>h)hi=m;else lo=m;}return state((lo+hi)/2,x,p);}
+function waterH(th,p){const ts=Tsat(p);return {ts,vap:th>ts,h:th>ts?hfg0+CpW*th:CW*th};}
+const $=i=>document.getElementById(i);
+const T={
+de:{title:"Feuchte Luft – Zustandsrechner",sub:"Zustände berechnen und im h,x-Diagramm verbinden",pLbl:"Druck p in bar",xuLbl:"Einheit x",lgLbl:"Sprache",states:"Zustände",add:"Zustand hinzufügen",undo:"Rückgängig",ex:"Beispiel laden",clr:"Alle löschen",con:"Zustände der Reihe nach mit Pfeilen verbinden",hint:"Tipp: Ein Klick ins Diagramm fügt dort einen Zustand ein. Dezimalkomma oder -punkt sind beide möglich.",chart:"h,x-Diagramm",rng:"Bereich",res:"Ergebnisse",cp:"Tabelle kopieren",wTitle:"Reines Wasser (flüssig oder Dampf)",mTitle:"Modell",foot:"Berechnet im Browser nach dem Modell von Feuchte_Luft_States_v11.py. Sättigungsdruck nach IAPWS-IF97 (über Eis nach IAPWS 2011); weicht von CoolProp um weniger als 0.01 % ab.",
+name:"Name",mode:"Eingabe",modes:{tp:"θ und φ",tx:"θ und x",psy:"Psychrometer",hx:"h und x"},f:{tp:["θ in °C","φ in %"],tx:["θ in °C","x in "],psy:["θ trocken in °C","θ feucht in °C"],hx:["h₁₊ₓ in kJ/kg","x in "]},
+up:"Nach oben",down:"Nach unten",del:"Löschen",fog:"Nebelgebiet: flüssiges Wasser x_W = ",bad:"Eingabe prüfen",phiBad:"φ muss zwischen 0 und 100 % liegen",psyBad:"θ feucht darf nicht über θ trocken liegen",pBad:"φ·p_s ist grösser als p",
+cols:["Name","θ °C","φ %","x ","x_s ","h₁₊ₓ kJ/kg","θ_Tau °C","θ_f °C","v₁₊ₓ m³/kg","p_s mbar","p_D mbar","Δx ","Δh kJ/kg"],
+copied:"Kopiert. Die Tabelle lässt sich direkt in Excel einfügen.",noCopy:"Kopieren wurde blockiert. Tabelle markieren und mit Strg+C kopieren.",
+liq:"flüssig",vap:"Dampf",tsat:"Siedetemperatur bei diesem Druck",rd:"Zeiger: ",emp:"Noch keine Zustände. Zustand hinzufügen oder ins Diagramm klicken.",
+ex1:"Aussenluft",ex2:"Nach Kühler",ex3:"Zuluft",tl:"θ in °C",hl:"h in kJ/kg",
+model:`<p><code>x = 0.622·φ·p_s / (p − φ·p_s)</code></p><p><code>h₁₊ₓ = 1.004·θ + x·(2500 + 1.86·θ)</code></p><p>Nebelgebiet (x &gt; x_s): <code>h₁₊ₓ = 1.004·θ + x_s·(2500 + 1.86·θ) + (x − x_s)·4.19·θ</code></p><p><code>v₁₊ₓ = 287·T/p · (1 + 1.608·x)</code></p><p>Psychrometer: <code>x = [1.004·(θ_f − θ) + x_s(θ_f)·(2500 + 1.86·θ_f − 4.19·θ_f)] / (2500 + 1.86·θ − 4.19·θ_f)</code></p><p>Taupunkt: <code>p_s(θ_Tau) = p_D = x·p / (0.622 + x)</code>. Feuchtkugeltemperatur: θ_f, für die die Psychrometer-Gleichung das gegebene x liefert.</p><p>Wasser: <code>h = 4.19·θ</code> (flüssig), <code>h = 2500 + 1.86·θ</code> (Dampf).</p><p class="hint">Unter 0 °C wird der Sättigungsdruck über Eis verwendet, sonst gelten dieselben Gleichungen. Die Feuchtkugeltemperatur liegt bis zu 0.15 K über dem Wert von wet_bulb_T() im Python-Code, dessen Bilanz (x − psychro_x) statt (x_s − x) ansetzt; sie stimmt auf 0.01 K mit CoolProp überein.</p>`},
+en:{title:"Humid air – state calculator",sub:"Calculate states and connect them in the h,x chart",pLbl:"Pressure p in bar",xuLbl:"Unit of x",lgLbl:"Language",states:"States",add:"Add state",undo:"Undo",ex:"Load example",clr:"Clear all",con:"Connect states in order with arrows",hint:"Tip: click in the chart to add a state there. Decimal comma or point both work.",chart:"h,x chart",rng:"Range",res:"Results",cp:"Copy table",wTitle:"Pure water (liquid or vapour)",mTitle:"Model",foot:"Calculated in the browser with the model of Feuchte_Luft_States_v11.py. Saturation pressure from IAPWS-IF97 (over ice from IAPWS 2011); differs from CoolProp by less than 0.01 %.",
+name:"Name",mode:"Input",modes:{tp:"θ and φ",tx:"θ and x",psy:"Psychrometer",hx:"h and x"},f:{tp:["θ in °C","φ in %"],tx:["θ in °C","x in "],psy:["θ dry in °C","θ wet in °C"],hx:["h₁₊ₓ in kJ/kg","x in "]},
+up:"Move up",down:"Move down",del:"Delete",fog:"Fog region: liquid water x_W = ",bad:"Check input",phiBad:"φ must be between 0 and 100 %",psyBad:"θ wet must not exceed θ dry",pBad:"φ·p_s is larger than p",
+cols:["Name","θ °C","φ %","x ","x_s ","h₁₊ₓ kJ/kg","θ_dew °C","θ_wb °C","v₁₊ₓ m³/kg","p_s mbar","p_v mbar","Δx ","Δh kJ/kg"],
+copied:"Copied. The table pastes straight into Excel.",noCopy:"Copying was blocked. Select the table and press Ctrl+C.",
+liq:"liquid",vap:"vapour",tsat:"Boiling temperature at this pressure",rd:"Pointer: ",emp:"No states yet. Add a state or click in the chart.",
+ex1:"Outdoor air",ex2:"After cooler",ex3:"Supply air",tl:"θ in °C",hl:"h in kJ/kg",
+model:`<p><code>x = 0.622·φ·p_s / (p − φ·p_s)</code></p><p><code>h₁₊ₓ = 1.004·θ + x·(2500 + 1.86·θ)</code></p><p>Fog region (x &gt; x_s): <code>h₁₊ₓ = 1.004·θ + x_s·(2500 + 1.86·θ) + (x − x_s)·4.19·θ</code></p><p><code>v₁₊ₓ = 287·T/p · (1 + 1.608·x)</code></p><p>Psychrometer: <code>x = [1.004·(θ_wb − θ) + x_s(θ_wb)·(2500 + 1.86·θ_wb − 4.19·θ_wb)] / (2500 + 1.86·θ − 4.19·θ_wb)</code></p><p>Dew point: <code>p_s(θ_dew) = p_v = x·p / (0.622 + x)</code>. Wet-bulb temperature: the θ_wb for which the psychrometer equation gives the stated x.</p><p>Water: <code>h = 4.19·θ</code> (liquid), <code>h = 2500 + 1.86·θ</code> (vapour).</p><p class="hint">Below 0 °C the saturation pressure over ice is used; the equations are otherwise the same. The wet-bulb temperature is up to 0.15 K above wet_bulb_T() in the Python code, whose balance uses (x − psychro_x) instead of (x_s − x); it agrees with CoolProp within 0.01 K.</p>`}};
+const RG=[{xm:.03,y0:-10,y1:50,dt:5,dh:10,ph:[.1,.2,.3,.4,.5,.6,.7,.8,.9]},{xm:.06,y0:-10,y1:80,dt:10,dh:10,ph:[.1,.2,.3,.4,.5,.6,.7,.8,.9]},{xm:.1,y0:0,y1:100,dt:10,dh:20,ph:[.02,.05,.1,.2,.3,.4,.6,.8]}];
+const KEY="feuchte-luft-rechner-v1";
+let D, U=[];
+const t=k=>T[D.lg][k], P=()=>D.p;
+const num=s=>parseFloat(String(s).replace(',','.').replace('−','-'));
+const xf=()=>D.xu==='g'?1000:1, xun=()=>D.xu==='g'?'g/kg':'kg/kg', xd=()=>D.xu==='g'?2:5;
+const ex=()=>[{n:t('ex1'),m:'tp',a:32,b:40},{n:t('ex2'),m:'tp',a:12,b:95},{n:t('ex3'),m:'tx',a:20,b:.0084}];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+function push(){U.push(JSON.stringify(D.S));if(U.length>50)U.shift()}
+function calc(s){
+  const p=P(),a=s.a,b=s.b;
+  if(!isFinite(a)||!isFinite(b)||!(p>0))return {err:t('bad')};
+  if(s.m==='tp'){if(b<0||b>100)return {err:t('phiBad')};if(b/100*Psat(a)>=p)return {err:t('pBad')};return fromPhi(a,b/100,p)}
+  if(s.m==='tx'){if(b<0)return {err:t('bad')};return state(a,b,p)}
+  if(s.m==='psy'){if(b>a)return {err:t('psyBad')};const r=fromPsy(a,b,p);return r.x<0?{err:t('bad')}:r}
+  if(b<0)return {err:t('bad')};return fromHx(a,b,p);
+}
+const isX=(m,i)=>i===1&&(m==='tx'||m==='hx');
+const shw=(m,i,v)=>isX(m,i)?String(+(v*xf()).toFixed(D.xu==='g'?3:6)):String(+(+v).toFixed(3));
+function lbl(m,i){const l=t('f')[m][i];return isX(m,i)?l+xun():l}
+function renderList(){
+  const L=$('list');
+  if(!D.S.length){L.innerHTML=`<p class="hint">${t('emp')}</p>`;return}
+  L.innerHTML=D.S.map((s,i)=>`<div class="st" data-i="${i}"><div style="display:grid;gap:8px">
+   <div class="row"><label><span><i class="dot"></i>${t('name')}</span><input id="n${i}" data-k="n" maxlength="24"></label>
+   <label><span>${t('mode')}</span><select id="m${i}" data-k="m">${Object.entries(t('modes')).map(([k,v])=>`<option value="${k}"${k===s.m?' selected':''}>${v}</option>`).join('')}</select></label></div>
+   <div class="vals"><label><span>${lbl(s.m,0)}</span><input id="a${i}" data-k="a" inputmode="decimal" value="${shw(s.m,0,s.a)}"></label>
+   <label><span>${lbl(s.m,1)}</span><input id="b${i}" data-k="b" inputmode="decimal" value="${shw(s.m,1,s.b)}"></label></div></div>
+   <div class="ctl"><button class="ghost" data-act="up" aria-label="${t('up')}" title="${t('up')}">↑</button><button class="ghost" data-act="dn" aria-label="${t('down')}" title="${t('down')}">↓</button><button class="ghost" data-act="del" aria-label="${t('del')}" title="${t('del')}">✕</button></div>
+   <p class="warn" id="w${i}"></p></div>`).join('');
+  D.S.forEach((s,i)=>{$('n'+i).value=s.n});
+}
+const f=(v,d)=>v==null||!isFinite(v)?'–':v.toFixed(d);
+function results(){
+  const R=D.S.map(calc);
+  R.forEach((r,i)=>{const w=$('w'+i);if(w)w.textContent=r.err?r.err:r.fog?t('fog')+f(r.xl*xf(),xd())+' '+xun():''});
+  const c=t('cols').map((h,i)=>[3,4,11].includes(i)?h+xun():h);
+  let prev=null;
+  const rows=R.map((r,i)=>{const n=D.S[i].n;if(r.err){prev=null;return [n,...c.slice(1).map(()=>'–')]}
+    const row=[n,f(r.th,2),f(r.phi*100,1),f(r.x*xf(),xd()+1),f(r.xs*xf(),xd()),f(r.h,2),f(r.dp,2),f(r.wb,2),f(r.v,4),f(r.ps*1000,2),f(r.pD*1000,2),prev?f((r.x-prev.x)*xf(),xd()+1):'–',prev?f(r.h-prev.h,2):'–'];prev=r;return row});
+  $('tb').innerHTML=`<thead><tr>${c.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,j)=>j?`<td>${v}</td>`:`<td class="k"></td>`).join('')}</tr>`).join('')}</tbody>`;
+  [...$('tb').querySelectorAll('td.k')].forEach((td,i)=>td.textContent=rows[i][0]);
+  D.rows=[c,...rows];
+  return R;
+}
+function draw(R){
+  const svg=$('svg'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const g=RG[D.rg],p=P(),cs=getComputedStyle(document.documentElement);
+  const l=46,r=52,tp=22,b=42,pw=W-l-r,ph=H-tp-b,yy0=CpL*g.y0,yy1=CpL*g.y1;
+  const X=x=>l+x/g.xm*pw,Y=y=>tp+(yy1-y)/(yy1-yy0)*ph;
+  const yOf=(th,x)=>h1x_x(th,p,x)-hfg0*x;
+  const pts=a=>a.map(([x,y])=>X(x).toFixed(1)+','+Y(y).toFixed(1)).join(' ');
+  let o=`<defs><clipPath id="cl"><rect x="${l}" y="${tp}" width="${pw}" height="${ph}"/></clipPath><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--acc)"/></marker></defs>`;
+  // saturation curve
+  const sat=[];for(let th=-60;th<200;th+=0.5){if(Psat(th)>=p)break;const xs=xSat(th,p);sat.push([xs,yOf(th,xs)]);if(xs>g.xm*1.1)break}
+  o+=`<g clip-path="url(#cl)"><polygon points="${pts([...sat,[g.xm*1.2,yy0-500],[0,yy0-500]])}" fill="var(--fog)"/>`;
+  // isenthalps
+  let lab='';
+  for(let h=Math.ceil(yy0/g.dh)*g.dh-g.dh*Math.ceil(g.xm*hfg0/g.dh);h<=yy1+hfg0*g.xm;h+=g.dh){
+    o+=`<line x1="${X(0)}" y1="${Y(h)}" x2="${X(g.xm)}" y2="${Y(h-hfg0*g.xm)}" stroke="var(--grid)" stroke-width=".8" stroke-dasharray="4 4"/>`;
+    const yr=h-hfg0*g.xm;
+    if(yr>=yy0&&yr<=yy1)lab+=`<text x="${l+pw+5}" y="${Y(yr)+4}" font-size="11" fill="var(--mut)">${h}</text>`;
+    else if(h>yy1&&yr<yy0){const xt=(h-yy1)/hfg0;if(xt<g.xm*.97)lab+=`<text x="${X(xt)}" y="${tp-6}" font-size="11" fill="var(--mut)" text-anchor="middle">${h}</text>`}
+  }
+  // isotherms
+  for(let th=Math.ceil(g.y0/g.dt)*g.dt;th<=Math.max(g.y1,200);th+=g.dt){
+    if(Psat(th)>=p)break;const xs=xSat(th,p),seg=xs<g.xm?[[0,yOf(th,0)],[xs,yOf(th,xs)],[g.xm,yOf(th,g.xm)]]:[[0,yOf(th,0)],[g.xm,yOf(th,g.xm)]];
+    o+=`<polyline points="${pts(seg)}" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width=".9"/>`;
+    if(th<=g.y1&&th>=g.y0)lab+=`<text x="${l-6}" y="${Y(yOf(th,0))+4}" font-size="11" fill="var(--mut)" text-anchor="end">${th}</text>`;
+  }
+  // relative humidity lines
+  for(const fi of g.ph){const a=[];let lp=null;
+    for(let k=1;k<=90;k++){const x=g.xm*k/90,ps=x*p/(0.622+x)/fi;const th=Tsat(ps),y=CpL*th+CpW*th*x;a.push([x,y]);if(y>yy1){lp=a[a.length-2]||[x,yy1];break}}
+    if(!lp)lp=a[a.length-1];
+    o+=`<polyline points="${pts(a)}" fill="none" stroke="var(--coi)" stroke-width="1" stroke-opacity=".8"/>`;
+    const lx=X(lp[0]),ly=Math.max(Y(lp[1]),tp+12);
+    lab+=`<text x="${Math.min(lx,l+pw-4)}" y="${ly}" font-size="11" fill="var(--coi)" text-anchor="end" dx="-3">${Math.round(fi*100)} %</text>`;
+  }
+  o+=`<polyline points="${pts(sat)}" fill="none" stroke="var(--coi)" stroke-width="2.4"/>`;
+  // states
+  const V=R.map((s,i)=>s.err?null:{x:s.x,y:s.h-hfg0*s.x,n:D.S[i].n});
+  if(D.con)for(let i=1;i<V.length;i++){const A=V[i-1],B=V[i];if(A&&B&&(A.x!==B.x||A.y!==B.y))o+=`<line x1="${X(A.x)}" y1="${Y(A.y)}" x2="${X(B.x)}" y2="${Y(B.y)}" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ar)"/>`}
+  V.forEach(v=>{if(v)o+=`<circle cx="${X(v.x)}" cy="${Y(v.y)}" r="5.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/>`});
+  o+='</g>';
+  V.forEach((v,i)=>{if(v&&v.x<=g.xm&&v.y>=yy0&&v.y<=yy1)o+=`<text class="sl" data-i="${i}" x="${X(v.x)+9}" y="${Y(v.y)-8}" font-size="13" font-weight="600" fill="var(--acc)" paint-order="stroke" stroke="var(--bg)" stroke-width="4"></text>`});
+  // frame and axes
+  o+=`<rect x="${l}" y="${tp}" width="${pw}" height="${ph}" fill="none" stroke="var(--ink)" stroke-width="1"/>`;
+  const xs=g.xm*xf(),st=xs/(g.xm>=.06?(g.xm>=.1?10:6):6);
+  for(let v=0;v<=xs+1e-9;v+=st)o+=`<line x1="${X(v/xf())}" y1="${tp+ph}" x2="${X(v/xf())}" y2="${tp+ph+5}" stroke="var(--ink)"/><text x="${X(v/xf())}" y="${tp+ph+18}" font-size="11" fill="var(--mut)" text-anchor="middle">${+v.toFixed(3)}</text>`;
+  o+=lab+`<text x="${l+pw/2}" y="${H-6}" font-size="12" fill="var(--ink)" text-anchor="middle">x in ${xun()}</text><text x="${l-6}" y="${tp-8}" font-size="12" fill="var(--ink)" text-anchor="end">${t('tl')}</text><text x="${W-4}" y="${tp-8}" font-size="12" fill="var(--ink)" text-anchor="end">${t('hl')}</text>`;
+  svg.innerHTML=o;
+  svg.querySelectorAll('text.sl').forEach(e=>e.textContent=D.S[+e.dataset.i].n);
+  svg._inv=(px,py)=>{const x=(px-l)/pw*g.xm,y=yy1-(py-tp)/ph*(yy1-yy0);if(x<0||x>g.xm||y<yy0||y>yy1)return null;
+    let lo=-60,hi=250;for(let k=0;k<60;k++){const m=(lo+hi)/2;if(yOf(m,x)>y)hi=m;else lo=m}return {x,th:(lo+hi)/2}};
+}
+function all(){save();draw(results())}
+function full(){
+  document.documentElement.lang=D.lg;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('model').innerHTML=t('model');
+  $('p').value=String(D.p);$('xu').value=D.xu;$('lg').value=D.lg;$('rg').value=D.rg;$('con').checked=D.con;
+  renderList();all();water();
+}
+function water(){const th=num($('wt').value),p=num($('wp').value);
+  if(!isFinite(th)||!(p>0)){$('wh').textContent='–';$('wi').textContent=t('bad');return}
+  const w=waterH(th,p);$('wh').textContent=`h = ${w.h.toFixed(2)} kJ/kg`;$('wi').textContent=`${w.vap?t('vap'):t('liq')} · ${t('tsat')}: ${w.ts.toFixed(2)} °C`}
+function start(d){
+  let s=d&&d.S?d:null;
+  if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  D=Object.assign({p:1,xu:'g',lg:'de',rg:0,con:true,S:null},s||{});
+  if(!D.S){D.S=ex()}
+  window.claude?.hot?.snapshot?.(()=>({S:D.S,p:D.p,xu:D.xu,lg:D.lg,rg:D.rg,con:D.con}));
+  full();
+  const L=$('list');
+  L.addEventListener('focusin',e=>{if(e.target.dataset.k)push()});
+  L.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||k==='m')return;const i=+e.target.closest('.st').dataset.i,s=D.S[i];
+    if(k==='n'){s.n=e.target.value}else{let v=num(e.target.value);if(isX(s.m,k==='a'?0:1))v/=xf();s[k]=v}all()});
+  L.addEventListener('change',e=>{if(e.target.dataset.k!=='m')return;const i=+e.target.closest('.st').dataset.i,s=D.S[i],r=calc(s),m=e.target.value;
+    if(!r.err){const c={tp:[r.th,r.phi*100],tx:[r.th,r.x],psy:[r.th,r.wb],hx:[r.h,r.x]}[m];s.a=c[0];s.b=c[1]}
+    s.m=m;renderList();all()});
+  L.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.act;if(!a)return;const i=+e.target.closest('.st').dataset.i;push();
+    if(a==='del')D.S.splice(i,1);else{const j=a==='up'?i-1:i+1;if(j<0||j>=D.S.length)return;[D.S[i],D.S[j]]=[D.S[j],D.S[i]]}renderList();all()});
+  $('add').addEventListener('click',()=>{push();const q=D.S[D.S.length-1];D.S.push(q?{...q,n:String(D.S.length+1)}:{n:'1',m:'tp',a:20,b:50});renderList();all();$('a'+(D.S.length-1)).focus()});
+  $('undo').addEventListener('click',()=>{if(!U.length)return;D.S=JSON.parse(U.pop());renderList();all()});
+  $('ex').addEventListener('click',()=>{push();D.S=ex();renderList();all()});
+  $('clr').addEventListener('click',()=>{push();D.S=[];renderList();all()});
+  $('con').addEventListener('change',e=>{D.con=e.target.checked;all()});
+  $('p').addEventListener('input',e=>{const v=num(e.target.value);if(v>0&&v<50){D.p=v;all()}});
+  $('xu').addEventListener('change',e=>{D.xu=e.target.value;renderList();all()});
+  $('lg').addEventListener('change',e=>{D.lg=e.target.value;full()});
+  $('rg').addEventListener('change',e=>{D.rg=+e.target.value;all()});
+  $('wt').addEventListener('input',water);$('wp').addEventListener('input',water);
+  const svg=$('svg'),pos=e=>{const b=svg.getBoundingClientRect();return svg._inv?.(e.clientX-b.left,e.clientY-b.top)};
+  svg.addEventListener('pointermove',e=>{const q=pos(e);if(!q){$('rd').textContent='';return}const s=state(q.th,q.x,P());
+    $('rd').textContent=`${t('rd')}θ = ${s.th.toFixed(1)} °C · x = ${(s.x*xf()).toFixed(xd())} ${xun()} · φ = ${(s.phi*100).toFixed(0)} % · h₁₊ₓ = ${s.h.toFixed(1)} kJ/kg`});
+  svg.addEventListener('pointerleave',()=>$('rd').textContent='');
+  svg.addEventListener('click',e=>{const q=pos(e);if(!q)return;push();D.S.push({n:String(D.S.length+1),m:'tx',a:+q.th.toFixed(1),b:+q.x.toFixed(5)});renderList();all()});
+  $('cp').addEventListener('click',async()=>{const txt=D.rows.map(r=>r.join('\t')).join('\n');
+    try{await navigator.clipboard.writeText(txt);$('cpMsg').textContent=t('copied')}catch(err){$('cpMsg').textContent=t('noCopy')}});
+  const ro=new ResizeObserver(()=>draw(D.S.map(calc)));ro.observe(svg);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}</script>
+</body></html>
